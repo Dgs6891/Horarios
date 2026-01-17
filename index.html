@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transporte Cirne - Horários</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-orange: #FF5722;
+            --primary-blue: #0056b3;
+            --bg-dark: #121212;
+            --card-bg: #1e1e1e;
+            --text-white: #ffffff;
+            --text-gray: #b0b0b0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-white);
+            padding-bottom: 50px;
+        }
+
+        /* Header & Logo */
+        header {
+            background: linear-gradient(135deg, #000 0%, #1a1a1a 100%);
+            padding: 2rem 1rem;
+            text-align: center;
+            border-bottom: 3px solid var(--primary-orange);
+            margin-bottom: 1.5rem;
+        }
+
+        .logo-container h1 {
+            font-size: 1.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .logo-container span { color: var(--primary-orange); }
+        .logo-container small { display: block; font-size: 0.7rem; color: var(--primary-blue); margin-top: 5px; }
+
+        /* Controles */
+        .controls {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        .route-switcher {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            background: var(--card-bg);
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .city-name { font-weight: bold; font-size: 1.1rem; color: var(--text-white); }
+        
+        .swap-btn {
+            background: var(--primary-blue);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .swap-btn:hover { transform: rotate(180deg); background: var(--primary-orange); }
+
+        .day-filters {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 1.5rem;
+        }
+
+        .filter-btn {
+            background: #333;
+            border: none;
+            color: var(--text-gray);
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        .filter-btn.active {
+            background: var(--primary-orange);
+            color: white;
+        }
+
+        /* Lista de Horários */
+        .schedule-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        .schedule-card {
+            background: var(--card-bg);
+            margin-bottom: 10px;
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid var(--primary-blue);
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .time-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .time-info i { color: var(--primary-orange); font-size: 1.2rem; }
+        .time-info .hour { font-size: 1.3rem; font-weight: bold; }
+
+        .driver-info {
+            text-align: right;
+        }
+
+        .driver-label { font-size: 0.7rem; color: var(--text-gray); text-transform: uppercase; }
+        .driver-name { display: block; font-weight: 500; color: var(--primary-blue); }
+
+        /* Empty State */
+        .empty-state { text-align: center; color: var(--text-gray); margin-top: 2rem; }
+
+        @media (max-width: 480px) {
+            .city-name { font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-container">
+            <h1>Transporte <span>Cirne</span></h1>
+            <small>CONFIANÇA E PONTUALIDADE DESDE 1971</small>
+        </div>
+    </header>
+
+    <div class="controls">
+        <div class="route-switcher">
+            <span class="city-name" id="originText">SÃO JOSÉ</span>
+            <button class="swap-btn" onclick="toggleRoute()"><i class="fas fa-exchange-alt"></i></button>
+            <span class="city-name" id="destText">CAICÓ</span>
+        </div>
+
+        <div class="day-filters">
+            <button class="filter-btn active" onclick="setDay('week')">SEG-SEX</button>
+            <button class="filter-btn" onclick="setDay('sat')">SÁBADO</button>
+            <button class="filter-btn" onclick="setDay('sun')">DOMINGO</button>
+        </div>
+    </div>
+
+    <div class="schedule-container" id="scheduleList">
+        </div>
+
+    <script>
+        const data = {
+            "SÃO JOSÉ-CAICÓ": {
+                week: ["5:40 - BRECHA", "6:15 - TAINHO", "6:45 - LUIZ", "7:15 - BRECHA", "8:15 - TAINHO", "9:15 - LUIZ", "10:20 - BRECHA", "12:15 - TAINHO", "13:00 - LUIZ", "16:00 - BRECHA"],
+                sat: ["6:15 - TAINHO", "6:45 - LUIZ", "7:15 - BRECHA", "7:45 - NETINHO", "8:15 - TAINHO", "9:15 - LUIZ", "10:20 - BRECHA", "13:00 - TAINHO", "16:00 - BRECHA"],
+                sun: ["6:15 - BRECHA", "16:30 - BRECHA"]
+            },
+            "CAICÓ-SÃO JOSÉ": {
+                week: ["6:20 - BRECHA", "7:30 - TAINHO", "8:10 - LUIZ", "9:00 - BRECHA", "10:00 - TAINHO", "11:00 - LUIZ", "11:50 - BRECHA", "14:50 - LUIZ", "16:00 - TAINHO", "17:20 - BRECHA"],
+                sat: ["7:30 - TAINHO", "8:10 - LUIZ", "9:00 - BRECHA", "10:00 - TAINHO", "10:30 - NETINHO", "11:00 - LUIZ", "12:00 - BRECHA", "14:50 - TAINHO", "17:20 - BRECHA"],
+                sun: ["7:00 - BRECHA", "17:10 - BRECHA"]
+            }
+        };
+
+        let currentOrigin = "SÃO JOSÉ";
+        let currentDest = "CAICÓ";
+        let currentDay = "week";
+
+        function toggleRoute() {
+            [currentOrigin, currentDest] = [currentDest, currentOrigin];
+            document.getElementById('originText').innerText = currentOrigin;
+            document.getElementById('destText').innerText = currentDest;
+            render();
+        }
+
+        function setDay(day) {
+            currentDay = day;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if(btn.innerText.toLowerCase().includes(day === 'week' ? 'seg' : day === 'sat' ? 'sáb' : 'dom')) {
+                    btn.classList.add('active');
+                }
+            });
+            render();
+        }
+
+        function render() {
+            const list = document.getElementById('scheduleList');
+            const routeKey = `${currentOrigin}-${currentDest}`;
+            const schedules = data[routeKey][currentDay];
+            
+            list.innerHTML = '';
+
+            if (schedules.length === 0) {
+                list.innerHTML = '<div class="empty-state">Nenhum horário disponível para este dia.</div>';
+                return;
+            }
+
+            schedules.forEach(item => {
+                const [time, driver] = item.split(' - ');
+                const card = document.createElement('div');
+                card.className = 'schedule-card';
+                card.innerHTML = `
+                    <div class="time-info">
+                        <i class="far fa-clock"></i>
+                        <span class="hour">${time}</span>
+                    </div>
+                    <div class="driver-info">
+                        <span class="driver-label">Motorista</span>
+                        <span class="driver-name">${driver}</span>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        // Inicializar
+        render();
+    </script>
+</body>
+</html>
